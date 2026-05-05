@@ -16,10 +16,10 @@ public class WeatherApp {
 
     public WeatherApp() {
         // Load and resize icons
-        ImageIcon weatherIcon = new ImageIcon(new ImageIcon("src/images/weather_icon.png").getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH));
-        ImageIcon temperatureIcon = new ImageIcon(new ImageIcon("src/images/temperature_icon.png").getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH));
-        ImageIcon humidityIcon = new ImageIcon(new ImageIcon("src/images/humidity_icon.png").getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH));
-        ImageIcon windSpeedIcon = new ImageIcon(new ImageIcon("src/images/wind_speed_icon.png").getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH));
+        ImageIcon weatherIcon = loadScaledIcon("weather_icon.png");
+        ImageIcon temperatureIcon = loadScaledIcon("temperature_icon.png");
+        ImageIcon humidityIcon = loadScaledIcon("humidity_icon.png");
+        ImageIcon windSpeedIcon = loadScaledIcon("wind_speed_icon.png");
 
         // Main frame setup
         frame = new JFrame("Weather Monitoring App 🌙");
@@ -78,6 +78,15 @@ public class WeatherApp {
 
         frame.setVisible(true);
         frame.setLocationRelativeTo(null);
+    }
+
+    private ImageIcon loadScaledIcon(String iconPath) {
+        java.io.File iconFile = new java.io.File(iconPath);
+        if (!iconFile.exists()) {
+            return null;
+        }
+        Image img = new ImageIcon(iconPath).getImage().getScaledInstance(24, 24, Image.SCALE_SMOOTH);
+        return new ImageIcon(img);
     }
 
     private void styleButton(JButton button) {
