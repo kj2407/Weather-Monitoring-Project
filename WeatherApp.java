@@ -1,10 +1,12 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import org.json.JSONObject;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class WeatherApp {
     private JFrame frame;
@@ -12,14 +14,12 @@ public class WeatherApp {
     private JButton getWeatherButton, viewDataButton;
     private JPanel detailsPanel;
     private JLabel weatherLabel, temperatureLabel, humidityLabel, windSpeedLabel;
-    private Color defaultColor;
-
     public WeatherApp() {
         // Load and resize icons
-        ImageIcon weatherIcon = loadScaledIcon("weather_icon.png");
-        ImageIcon temperatureIcon = loadScaledIcon("temperature_icon.png");
-        ImageIcon humidityIcon = loadScaledIcon("humidity_icon.png");
-        ImageIcon windSpeedIcon = loadScaledIcon("wind_speed_icon.png");
+        loadScaledIcon("weather_icon.png");
+        loadScaledIcon("temperature_icon.png");
+        loadScaledIcon("humidity_icon.png");
+        loadScaledIcon("wind_speed_icon.png");
 
         // Main frame setup
         frame = new JFrame("Weather Monitoring App 🌙");
@@ -53,22 +53,28 @@ public class WeatherApp {
         headerPanel.add(viewDataButton);
 
         // Weather details panel
-        detailsPanel = new JPanel(new GridLayout(4, 1, 10, 10));
+        detailsPanel = new JPanel(new GridLayout(4, 1, 0, 8));
         detailsPanel.setBackground(new Color(40, 40, 40));
         detailsPanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(Color.DARK_GRAY), "Weather Info", 0, 0, null, Color.LIGHT_GRAY));
 
-        weatherLabel = new JLabel("Weather: ");
-        temperatureLabel = new JLabel("Temperature: ");
-        humidityLabel = new JLabel("Humidity: ");
-        windSpeedLabel = new JLabel("Wind Speed: ");
+        weatherLabel = new JLabel("Weather:");
+        weatherLabel.setIcon(loadScaledIcon("weather_icon.png"));
+        temperatureLabel = new JLabel("Temperature:");
+        temperatureLabel.setIcon(loadScaledIcon("temperature_icon.png"));
+        humidityLabel = new JLabel("Humidity:");
+        humidityLabel.setIcon(loadScaledIcon("humidity_icon.png"));
+        windSpeedLabel = new JLabel("Wind Speed:");
+        windSpeedLabel.setIcon(loadScaledIcon("wind_speed_icon.png"));
 
         for (JLabel label : new JLabel[]{weatherLabel, temperatureLabel, humidityLabel, windSpeedLabel}) {
             label.setForeground(Color.WHITE);
             label.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-            detailsPanel.add(label);
+            label.setIconTextGap(10);
+            JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
+            row.setBackground(new Color(40, 40, 40));
+            row.add(label);
+            detailsPanel.add(row);
         }
-
-        defaultColor = detailsPanel.getBackground();
 
         frame.add(headerPanel, BorderLayout.NORTH);
         frame.add(detailsPanel, BorderLayout.CENTER);
@@ -76,8 +82,8 @@ public class WeatherApp {
         getWeatherButton.addActionListener(e -> fetchWeatherData());
         viewDataButton.addActionListener(e -> clearWeatherData());
 
-        frame.setVisible(true);
         frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
     }
 
     private ImageIcon loadScaledIcon(String iconPath) {
@@ -117,11 +123,11 @@ public class WeatherApp {
 
         new Thread(() -> {
             try {
-                URL url = new URL(urlString);
+                URL url = URI.create(urlString).toURL();
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 
-                BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
                 StringBuilder content = new StringBuilder();
                 String inputLine;
                 while ((inputLine = in.readLine()) != null) {
@@ -130,11 +136,10 @@ public class WeatherApp {
                 in.close();
                 conn.disconnect();
 
-                JSONObject jsonResponse = new JSONObject(content.toString());
-                String weather = jsonResponse.getJSONArray("weather").getJSONObject(0).getString("description");
-                double temperature = jsonResponse.getJSONObject("main").getDouble("temp");
-                double humidity = jsonResponse.getJSONObject("main").getDouble("humidity");
-                double windSpeed = jsonResponse.getJSONObject("wind").getDouble("speed");
+                String weather = extractStringField(content.toString(), "description");
+                double temperature = extractNumberField(content.toString(), "temp");
+                double humidity = extractNumberField(content.toString(), "humidity");
+                double windSpeed = extractNumberField(content.toString(), "speed");
 
                 SwingUtilities.invokeLater(() -> {
                     weatherLabel.setText("Weather: " + weather);
@@ -154,6 +159,24 @@ public class WeatherApp {
                 e.printStackTrace();
             }
         }).start();
+    }
+
+    private String extractStringField(String json, String fieldName) {
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(fieldName) + "\"\\s*:\\s*\"([^\"]+)\"");
+        Matcher matcher = pattern.matcher(json);
+        if (!matcher.find()) {
+            throw new IllegalStateException("Field not found: " + fieldName);
+        }
+        return matcher.group(1);
+    }
+
+    private double extractNumberField(String json, String fieldName) {
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(fieldName) + "\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)");
+        Matcher matcher = pattern.matcher(json);
+        if (!matcher.find()) {
+            throw new IllegalStateException("Field not found: " + fieldName);
+        }
+        return Double.parseDouble(matcher.group(1));
     }
 
     private void clearWeatherData() {
