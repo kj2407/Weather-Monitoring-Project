@@ -15,30 +15,30 @@ import java.util.regex.*;
 public class WeatherApp {
 
     // ── Palette ──────────────────────────────────────────────────────────
-    private static final Color BG_TOP    = new Color(0x07101E);
-    private static final Color BG_BOT    = new Color(0x0D1B2A);
-    private static final Color CARD      = new Color(0x0F1C2E);
-    private static final Color CARD_HI   = new Color(0x162338);
-    private static final Color BORDER    = new Color(0x1E3352);
-    private static final Color BLUE      = new Color(0x3B82F6);
-    private static final Color CYAN      = new Color(0x06B6D4);
-    private static final Color PURPLE    = new Color(0x8B5CF6);
-    private static final Color ORANGE    = new Color(0xF59E0B);
-    private static final Color GREEN     = new Color(0x10B981);
-    private static final Color RED       = new Color(0xEF4444);
-    private static final Color TXT_HI    = new Color(0xF1F5F9);
-    private static final Color TXT_MID   = new Color(0x94A3B8);
-    private static final Color TXT_LO    = new Color(0x3D5270);
+    private static final Color BG_TOP    = new Color(0x020617);
+    private static final Color BG_BOT    = new Color(0x000000);
+    private static final Color CARD      = new Color(0x051326);
+    private static final Color CARD_HI   = new Color(0x0B2A4A);
+    private static final Color BORDER    = new Color(0x0EA5E9);
+    private static final Color BLUE      = new Color(0x00F0FF);
+    private static final Color CYAN      = new Color(0x00F0FF);
+    private static final Color PURPLE    = new Color(0xB026FF);
+    private static final Color ORANGE    = new Color(0xFF003C);
+    private static final Color GREEN     = new Color(0x39FF14);
+    private static final Color RED       = new Color(0xFF003C);
+    private static final Color TXT_HI    = new Color(0xE2E8F0);
+    private static final Color TXT_MID   = new Color(0x00F0FF);
+    private static final Color TXT_LO    = new Color(0x3B82F6);
 
     // ── Fonts ─────────────────────────────────────────────────────────────
-    private static final Font F_TITLE  = new Font("Segoe UI", Font.BOLD, 23);
-    private static final Font F_CITY   = new Font("Segoe UI", Font.BOLD, 21);
-    private static final Font F_COND   = new Font("Segoe UI", Font.PLAIN, 15);
-    private static final Font F_BIG    = new Font("Segoe UI", Font.BOLD, 30);
-    private static final Font F_MED    = new Font("Segoe UI", Font.BOLD, 13);
-    private static final Font F_SMALL  = new Font("Segoe UI", Font.PLAIN, 11);
-    private static final Font F_INPUT  = new Font("Segoe UI", Font.PLAIN, 14);
-    private static final Font F_BTN    = new Font("Segoe UI", Font.BOLD, 13);
+    private static final Font F_TITLE  = new Font("Monospaced", Font.BOLD, 24);
+    private static final Font F_CITY   = new Font("Monospaced", Font.BOLD, 22);
+    private static final Font F_COND   = new Font("Monospaced", Font.PLAIN, 14);
+    private static final Font F_BIG    = new Font("Monospaced", Font.BOLD, 34);
+    private static final Font F_MED    = new Font("Monospaced", Font.BOLD, 13);
+    private static final Font F_SMALL  = new Font("Monospaced", Font.PLAIN, 11);
+    private static final Font F_INPUT  = new Font("Monospaced", Font.PLAIN, 14);
+    private static final Font F_BTN    = new Font("Monospaced", Font.BOLD, 13);
 
     // ── State ─────────────────────────────────────────────────────────────
     private JFrame frame;
@@ -63,17 +63,22 @@ public class WeatherApp {
                 g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 g2.setPaint(new GradientPaint(0, 0, BG_TOP, 0, getHeight(), BG_BOT));
                 g2.fillRect(0, 0, getWidth(), getHeight());
-                // Decorative glowing orbs
-                paintOrb(g2, (int)(getWidth() * 0.75), (int)(getHeight() * 0.12), 180, BLUE, 18);
-                paintOrb(g2, (int)(getWidth() * 0.15), (int)(getHeight() * 0.70), 140, PURPLE, 14);
-                paintOrb(g2, (int)(getWidth() * 0.50), (int)(getHeight() * 0.45), 100, CYAN, 10);
+                
+                // Futuristic grid
+                g2.setColor(new Color(CYAN.getRed(), CYAN.getGreen(), CYAN.getBlue(), 15));
+                int gridSize = 30;
+                for (int x = 0; x < getWidth(); x += gridSize) g2.drawLine(x, 0, x, getHeight());
+                for (int y = 0; y < getHeight(); y += gridSize) g2.drawLine(0, y, getWidth(), y);
+                
+                // Animated Scanline
+                int scanY = (int) (tick[0] * getHeight() * 2) % (getHeight() + 100) - 50;
+                GradientPaint scanlinePaint = new GradientPaint(0, scanY - 30, new Color(CYAN.getRed(), CYAN.getGreen(), CYAN.getBlue(), 0), 0, scanY, new Color(CYAN.getRed(), CYAN.getGreen(), CYAN.getBlue(), 100));
+                g2.setPaint(scanlinePaint);
+                g2.fillRect(0, scanY - 30, getWidth(), 30);
+                g2.setColor(CYAN);
+                g2.drawLine(0, scanY, getWidth(), scanY);
+                
                 g2.dispose();
-            }
-            private void paintOrb(Graphics2D g2, int cx, int cy, int r, Color c, int a) {
-                RadialGradientPaint rg = new RadialGradientPaint(cx, cy, r,
-                    new float[]{0f, 1f}, new Color[]{new Color(c.getRed(), c.getGreen(), c.getBlue(), a), new Color(0, 0, 0, 0)});
-                g2.setPaint(rg);
-                g2.fillOval(cx - r, cy - r, r * 2, r * 2);
             }
         };
         root.setOpaque(true);
@@ -100,31 +105,39 @@ public class WeatherApp {
 
         // Title
         JPanel titleRow = transparent(new BorderLayout());
-        JLabel title = new JLabel("Weather Monitor") {
+        JLabel title = new JLabel("SYS.WEATHER_MONITOR") {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setPaint(new GradientPaint(0, 0, BLUE, getWidth(), 0, CYAN));
+                // Glitch effect based on tick
+                if (Math.random() > 0.95) {
+                    g2.translate((int)(Math.random() * 4 - 2), (int)(Math.random() * 2 - 1));
+                    g2.setColor(RED);
+                    g2.drawString(getText(), -1, g2.getFontMetrics().getAscent());
+                    g2.setColor(CYAN);
+                    g2.drawString(getText(), 1, g2.getFontMetrics().getAscent());
+                }
+                g2.setColor(CYAN);
                 g2.setFont(getFont());
                 g2.drawString(getText(), 0, g2.getFontMetrics().getAscent());
                 g2.dispose();
             }
             @Override public Dimension getPreferredSize() {
                 FontMetrics fm = getFontMetrics(getFont());
-                return new Dimension(fm.stringWidth(getText()) + 6, fm.getHeight() + 4);
+                return new Dimension(fm.stringWidth(getText()) + 10, fm.getHeight() + 4);
             }
         };
         title.setFont(F_TITLE);
 
-        JLabel sub = label("Real-time global conditions", F_SMALL, TXT_LO);
+        JLabel sub = label("> Uplink established. Awaiting coordinates.", F_SMALL, TXT_LO);
         JPanel ts = transparent(new GridLayout(2, 1, 0, 3));
         ts.add(title); ts.add(sub);
         titleRow.add(ts, BorderLayout.WEST);
 
         // Decorative badge
-        JLabel badge = label("LIVE", new Font("Segoe UI", Font.BOLD, 9), GREEN);
+        JLabel badge = label("SYS.ONLINE", new Font("Monospaced", Font.BOLD, 9), GREEN);
         badge.setOpaque(true); badge.setBackground(new Color(GREEN.getRed(), GREEN.getGreen(), GREEN.getBlue(), 20));
-        badge.setBorder(new CompoundBorder(new GlowBorder(GREEN, 8), new EmptyBorder(3, 8, 3, 8)));
+        badge.setBorder(new CompoundBorder(new GlowBorder(GREEN, 0), new EmptyBorder(3, 8, 3, 8)));
         titleRow.add(badge, BorderLayout.EAST);
 
         // Search row
@@ -169,7 +182,7 @@ public class WeatherApp {
         clearBtn = new PillButton("Clear", new Color(0x162338), BORDER);
         clearBtn.setForeground(TXT_MID);
         clearBtn.setPreferredSize(new Dimension(100, 34));
-        clearBtn.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        clearBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
         bot.add(clearBtn);
 
         p.add(hero, BorderLayout.NORTH);
@@ -187,7 +200,7 @@ public class WeatherApp {
         emojiLbl.setPreferredSize(new Dimension(72, 72));
 
         JPanel info = transparent(new GridLayout(3, 1, 0, 4));
-        JLabel tag = label("CURRENT LOCATION", new Font("Segoe UI", Font.BOLD, 9), TXT_LO);
+        JLabel tag = label("TARGET.COORDINATES", new Font("Monospaced", Font.BOLD, 10), TXT_LO);
         cityLbl = new JLabel("--"); cityLbl.setFont(F_CITY); cityLbl.setForeground(TXT_HI);
         condLbl = new JLabel("Search for a city to begin"); condLbl.setFont(F_COND); condLbl.setForeground(TXT_MID);
         info.add(tag); info.add(cityLbl); info.add(condLbl);
@@ -201,7 +214,7 @@ public class WeatherApp {
         JPanel card = glassCard(new BorderLayout(0, 8), accent);
         card.setBorder(new CompoundBorder(new GlowBorder(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 70), 16), new EmptyBorder(16, 16, 14, 16)));
 
-        JLabel lbl = label(labelTxt, new Font("Segoe UI", Font.BOLD, 9), new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 200));
+        JLabel lbl = label(labelTxt, new Font("Monospaced", Font.BOLD, 10), new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 200));
         valLbl.setFont(F_BIG); valLbl.setForeground(TXT_HI);
         JLabel unitLbl = label(unit, F_SMALL, TXT_LO);
 
@@ -228,10 +241,10 @@ public class WeatherApp {
         bar.setOpaque(false);
         bar.setBorder(new EmptyBorder(7, 28, 7, 28));
 
-        statusLbl = label("Enter a city to get started", F_SMALL, TXT_LO);
+        statusLbl = label("> Awaiting command sequence...", F_SMALL, TXT_LO);
         JLabel clock = label("", F_SMALL, TXT_LO);
-        new Timer(1000, e -> clock.setText(new SimpleDateFormat("HH:mm:ss").format(new Date()))).start();
-        clock.setText(new SimpleDateFormat("HH:mm:ss").format(new Date()));
+        new Timer(1000, e -> clock.setText("[ " + new SimpleDateFormat("HH:mm:ss").format(new Date()) + " ]")).start();
+        clock.setText("[ " + new SimpleDateFormat("HH:mm:ss").format(new Date()) + " ]");
 
         bar.add(statusLbl, BorderLayout.WEST);
         bar.add(clock, BorderLayout.EAST);
@@ -337,14 +350,26 @@ public class WeatherApp {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(CARD);
-                g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 18, 18));
-                // Top shimmer
-                g2.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 6), 0, getHeight() / 2, new Color(0, 0, 0, 0)));
-                g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight() / 2, 18, 18));
-                // Bottom accent glow
-                g2.setPaint(new GradientPaint(0, getHeight() - 4, new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 80), 0, getHeight(), new Color(0, 0, 0, 0)));
-                g2.fillRect(0, getHeight() - 6, getWidth(), 6);
+                g2.setColor(new Color(CARD.getRed(), CARD.getGreen(), CARD.getBlue(), 220));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                
+                // Tech border
+                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 50));
+                g2.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+                
+                // HUD Corner brackets
+                g2.setColor(accent);
+                int len = 15;
+                g2.setStroke(new BasicStroke(2f));
+                // Top-left
+                g2.drawLine(0, 0, len, 0); g2.drawLine(0, 0, 0, len);
+                // Top-right
+                g2.drawLine(getWidth()-1, 0, getWidth()-1-len, 0); g2.drawLine(getWidth()-1, 0, getWidth()-1, len);
+                // Bottom-left
+                g2.drawLine(0, getHeight()-1, len, getHeight()-1); g2.drawLine(0, getHeight()-1, 0, getHeight()-1-len);
+                // Bottom-right
+                g2.drawLine(getWidth()-1, getHeight()-1, getWidth()-1-len, getHeight()-1); g2.drawLine(getWidth()-1, getHeight()-1, getWidth()-1, getHeight()-1-len);
+                
                 g2.dispose();
             }
             @Override public boolean isOpaque() { return false; }
@@ -365,9 +390,15 @@ public class WeatherApp {
         GlowBorder(Color c, int r) { color = c; radius = r; }
         @Override public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(color); g2.setStroke(new BasicStroke(1f));
-            g2.draw(new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, w - 1, h - 1, radius, radius));
+            g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 120));
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawRect(x, y, w - 1, h - 1);
+            
+            // Subtle glowing drop shadow around rect
+            g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 30));
+            g2.drawRect(x - 1, y - 1, w + 1, h + 1);
+            g2.drawRect(x + 1, y + 1, w - 3, h - 3);
+            
             g2.dispose();
         }
         @Override public Insets getBorderInsets(Component c) { return new Insets(4, 4, 4, 4); }
@@ -381,7 +412,7 @@ public class WeatherApp {
         PillButton(String text, Color base, Color hover) {
             super(text); this.base = base; this.hover = hover; this.cur = base;
             setContentAreaFilled(false); setFocusPainted(false); setBorderPainted(false);
-            setForeground(Color.WHITE); setFont(new Font("Segoe UI", Font.BOLD, 13));
+            setForeground(Color.WHITE); setFont(new Font("Monospaced", Font.BOLD, 13));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setBorder(new EmptyBorder(8, 20, 8, 20));
             Timer t = new Timer(12, e -> {
@@ -404,11 +435,18 @@ public class WeatherApp {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(isEnabled() ? cur : cur.darker());
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 12, 12));
-            // Top shine
-            g2.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 30), 0, getHeight() / 2, new Color(0, 0, 0, 0)));
-            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight() / 2, 12, 12));
+            
+            g2.setColor(new Color(cur.getRed(), cur.getGreen(), cur.getBlue(), 80));
+            g2.fillRect(0, 0, getWidth()-1, getHeight()-1);
+            
+            g2.setColor(cur);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawRect(0, 0, getWidth()-1, getHeight()-1);
+            
+            // tiny corner accents
+            g2.fillRect(0, 0, 4, 4);
+            g2.fillRect(getWidth()-5, getHeight()-5, 4, 4);
+            
             g2.dispose();
             super.paintComponent(g);
         }
